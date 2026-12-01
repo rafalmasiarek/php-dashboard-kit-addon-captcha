@@ -263,7 +263,9 @@ Resolves the throttling key for the current request: the same IP Captcha itself 
 private static function wireLogin(ContainerInterface $container, CaptchaService $service, CaptchaWidgetDescriptor $widget, ?RealIpResolverAdapter $ipAdapter, array $loginConfig): void
 ```
 
-Wire CAPTCHA into the login form. In x_failed mode, the widget is shown/verified only after $threshold consecutive failed attempts within $ttlSeconds. An invisible widget (reCAPTCHA v3) has no checkbox to conditionally show, so it always runs.
+Wire CAPTCHA into the login form.
+
+In x_failed mode, the widget is shown/verified only after $threshold consecutive failed attempts within $ttlSeconds. An invisible widget (reCAPTCHA v3) has no checkbox to conditionally show, so it always runs.
 
 | Param | Type | Description |
 |---|---|---|
@@ -524,7 +526,9 @@ public function reset(string $key): void
 
 *final class* — `rafalmasiarek\DashboardKitCaptcha\FailedAttemptTracker` · [source](https://github.com/rafalmasiarek/php-dashboard-kit-addon-captcha/blob/main/src/FailedAttemptTracker.php#L25)
 
-Database-backed FailedAttemptStoreInterface, via dashboard-kit's Model query builder (Model::on()) — works across whatever PDO driver the app already configured (MySQL/SQLite/Postgres), no addon-specific connection setup needed; CaptchaAddon::syncSchema() creates the table. Two queries (SELECT then INSERT/UPDATE), not one atomic statement — expressing "increment, or reset to 1 if expired" atomically would need per-engine raw SQL (MySQL IF()/SQLite CASE WHEN) that Model::upsert()'s generic VALUES()/excluded. column mapping can't express. The resulting race window (two concurrent attempts from the exact same key reading the same stale count) under-counts by at most one — acceptable for login-attempt throttling, not a correctness-critical counter.
+Database-backed FailedAttemptStoreInterface, via dashboard-kit's Model query builder (Model::on()) — works across whatever PDO driver the app already configured (MySQL/SQLite/Postgres), no addon-specific connection setup needed; CaptchaAddon::syncSchema() creates the table.
+
+Two queries (SELECT then INSERT/UPDATE), not one atomic statement — expressing "increment, or reset to 1 if expired" atomically would need per-engine raw SQL (MySQL IF()/SQLite CASE WHEN) that Model::upsert()'s generic VALUES()/excluded. column mapping can't express. The resulting race window (two concurrent attempts from the exact same key reading the same stale count) under-counts by at most one — acceptable for login-attempt throttling, not a correctness-critical counter.
 
 implements [`FailedAttemptStoreInterface`](#failedattemptstoreinterface)
 
@@ -617,7 +621,9 @@ private static function isExpired(array $row, \DateTimeImmutable $now): bool
 
 *final class* — `rafalmasiarek\DashboardKitCaptcha\RealIpResolverAdapter` · [source](https://github.com/rafalmasiarek/php-dashboard-kit-addon-captcha/blob/main/src/RealIpResolverAdapter.php#L23)
 
-Bridges rafalmasiarek/real-ip-resolver's RealIpResolver (getIp(): string, never null) to rafalmasiarek/captcha's RemoteIpProviderInterface (getRemoteIp(): ?string) — the two can't satisfy each other directly since RealIpResolver doesn't declare the interface itself (and shouldn't: it's a generic library with no reason to know about CAPTCHA concepts). Used both as Captcha's $defaultIpProvider and as the key source for FailedAttemptTracker's per-IP throttling, so both see the exact same resolved IP.
+Bridges rafalmasiarek/real-ip-resolver's RealIpResolver (getIp(): string, never null) to rafalmasiarek/captcha's RemoteIpProviderInterface (getRemoteIp(): ?string) — the two can't satisfy each other directly since RealIpResolver doesn't declare the interface itself (and shouldn't: it's a generic library with no reason to know about CAPTCHA concepts).
+
+Used both as Captcha's $defaultIpProvider and as the key source for FailedAttemptTracker's per-IP throttling, so both see the exact same resolved IP.
 
 implements `RemoteIpProviderInterface`
 
